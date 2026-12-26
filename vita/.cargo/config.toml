@@ -1,0 +1,15 @@
+# Cargo-vita drives the actual build (`cargo +nightly vita build vpk --release`).
+# This file only pins the target and the toolchain flags the Vita homebrew
+# target needs, so plain `cargo check` and IDE tooling agree with the release
+# build. VITASDK must point at an installed VitaSDK.
+[build]
+target = "armv7-sony-vita-newlibeabihf"
+
+[target.armv7-sony-vita-newlibeabihf]
+linker = "arm-vita-eabi-gcc"
+rustflags = [
+    "-C",
+    "target-feature=-neon",
+    "-C",
+    "link-arg=-Wl,-q,-z,max-page-size=16384",
+]
