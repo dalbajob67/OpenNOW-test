@@ -1,0 +1,57 @@
+[package]
+name = "opennow-vita"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "Minimal OpenNOW GeForce NOW homebrew client for PlayStation Vita"
+publish = false
+
+[[bin]]
+name = "opennow-vita"
+path = "src/main.rs"
+test = false
+doctest = false
+
+[dependencies]
+anyhow = "1"
+getrandom = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+sdl2 = { version = "0.38", default-features = false, features = ["use-pkgconfig"] }
+tungstenite = { version = "0.28", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
+# Use the same sans-I/O WebRTC implementation and pure-Rust crypto backend as
+# the native streamer. No OpenSSL or aws-lc-rs build is required.
+str0m = { path = "../native/opennow-streamer/vendor/str0m", default-features = false, features = ["rust-crypto"] }
+
+[target.'cfg(target_os = "vita")'.dependencies]
+vitasdk-sys = { version = "0.3", features = [
+    "SceIofilemgr_stub",
+    "SceKernelThreadMgr_stub",
+    "SceLibKernel_stub",
+    "SceNet_stub",
+    "SceSysmem_stub",
+    "SceSysmodule_stub",
+    "SceVideodec_stub",
+] }
+vita-newlib-shims = "0.3"
+
+# Plain crates.io `ring` has no RNG source for armv7-sony-vita-newlibeabihf.
+# The vita-rust fork adds one; without it reqwest's rustls stack fails to build.
+[patch.crates-io]
+ring = { git = "https://github.com/vita-rust/ring.git", branch = "v0.17.14-vita" }
+
+[package.metadata.vita]
+title_id = "OPENNOWV0"
+title_name = "OpenNOW Vita"
+title_name_ja = "OpenNOW Vita"
+short_title_name = "OpenNOW"
+assets = "static"
+vita_mksfoex_flags = ["-s", "APP_VER=00.10"]
+
+[profile.release]
+# Do not set panic = "abort": decoder errors should be recoverable.
+lto = "thin"
+codegen-units = 1
